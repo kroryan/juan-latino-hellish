@@ -78,8 +78,17 @@ def align_frame(n, d1, l1, d2, l2):
 # arm joints: measured at the arms it moved neck and head 2.7 cm against the
 # collarbones and stretched the neck. The arm-height difference is taken by the
 # collarbone stretch below.
-lift = ((J['LeftShoulder']['head'].z + J['RightShoulder']['head'].z) / 2 -
-        (H('LeftShoulder').z + H('RightShoulder').z) / 2)
+lift_collar = ((J['LeftShoulder']['head'].z + J['RightShoulder']['head'].z) / 2 -
+               (H('LeftShoulder').z + H('RightShoulder').z) / 2)
+lift_arm = ((J['LeftArm']['head'].z + J['RightArm']['head'].z) / 2 -
+            (H('LeftArm').z + H('RightArm').z) / 2)
+# Juan Latino's shoulders slope 5 cm from collar to shoulder joint, Marta's are
+# almost flat. Aligned at the collar the whole difference lifted his shoulders
+# up around his face (in game the shoulders reached his chin). Aligned at the
+# arm joints the neck and collar keep a natural look, so that is used here.
+LIFT_MIX = float(os.environ.get('LIFT_MIX', '0'))
+lift = lift_arm + (lift_collar - lift_arm) * LIFT_MIX
+print('LIFT collar', round(lift_collar, 4), 'arm', round(lift_arm, 4), flush=True)
 move('Spine', H('Spine') + Vector((0, 0, lift / 2)))
 move('Spine1', H('Spine1') + Vector((0, 0, lift / 2)))
 print('UPPER_BODY_LIFT', round(lift, 4), flush=True)
@@ -244,7 +253,9 @@ for side, sg in (('Left', 1), ('Right', -1)):
         if math.hypot(v.co.y - axis.y, v.co.z - axis.z) > tube: continue
         # At the shoulder only the sleeve cap on top of the joint follows the arm; the
         # doublet sides below it stay on the chest (no armpit dent).
-        if u < xs + .02 and v.co.z < axis.z - .02: continue
+        # Cloth: the sleeve root under the joint goes half with the arm (the armour
+        # mods keep it on the chest), so a forward arm does not fold over it.
+        under = u < xs + .02 and v.co.z < axis.z - .02
         if u < xe:
             t_arm = smooth01((u - (xs - SHOULDER_IN)) / (SHOULDER_IN + SHOULDER_OUT))
             t_fore = smooth01((u - (xe - ELBOW_HALF)) / (2 * ELBOW_HALF))
@@ -256,6 +267,7 @@ for side, sg in (('Left', 1), ('Right', -1)):
         if u < xs + .10:
             top = smooth01((v.co.z - axis.z - .02) / .04) * (1 - smooth01((u - (xs + .04)) / .06))
             t_arm *= 1 - TAB_HOLD * top
+        if under: t_arm *= .5
         rest = {n: x for n, x in per_vertex[i].items() if not n.startswith(side + 'Arm') and not n.startswith(side + 'ForeArm')}
         tot = sum(rest.values())
         rest = {n: x / tot for n, x in rest.items()} if tot > 1e-6 else {side + 'Shoulder': 1.}
@@ -269,13 +281,16 @@ print('ARMS_REBUILT', arm_fixed, flush=True)
 # chest, fading in over 6 cm below the arm axis, so the arm hangs close to the
 # body without a gap. Only the torso side of the shoulder joint is touched; the
 # puffed sleeve past the joint keeps following the arm.
+# At most half of it: all of it suits arms hanging down, but a forward arm then
+# folded over the armpit and stretched the cloth there.
+ARMPIT_MAX = .5
 armpit_fixed = 0
 for side, sg in (('Left', 1), ('Right', -1)):
     js = J[side + 'Arm']['head']; xs = sg * js.x
     for i, v in enumerate(mesh.data.vertices):
         u = sg * v.co.x
         if u < xs - .12 or u > xs: continue
-        t = smooth01((js.z - .02 - v.co.z) / .06)
+        t = ARMPIT_MAX * smooth01((js.z - .02 - v.co.z) / .06)
         if t <= 0: continue
         w = per_vertex[i]; arm_w = sum(x for n, x in w.items() if n.startswith((side + 'Arm', side + 'ForeArm')))
         if arm_w <= 0: continue
