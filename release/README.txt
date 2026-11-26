@@ -2,8 +2,8 @@ JUAN LATINO - EXCLUSIVE CUSTOM SKIN FOR MARTA (Hellish Quart)
 
 A custom skin for Marta only, built on her native 68-joint skeleton.
 It uses Marta's original moves and rapier.
-Juan Latino, the Granada humanist (c. 1518-1596): long open black gown, red
-tunic with belt and pendant, full breeches, red cap and a full beard.
+Juan Latino, the Granada humanist (c. 1518-1596): red tunic with
+belt and pendant, full breeches, dark stockings, red cap and a full beard.
 
 INSTALL
 1. Close Hellish Quart.

@@ -43,10 +43,9 @@ if SCALE != 1.:
     for k in J: J[k] = {'head': J[k]['head'] * SCALE, 'tail': J[k]['tail'] * SCALE}
 print('MODEL_SCALE', round(SCALE, 4), flush=True)
 
-# The source rig puts the elbow too close to the shoulder (upper arm 13 cm,
-# forearm 19 cm), so the upper sleeve alone would have to stretch x2.1 to
-# reach Marta's elbow. The elbow is moved along the arm to Marta's own
-# upper-arm/forearm split, so both segments stretch evenly.
+# The elbow is placed along the arm at Marta's own upper-arm/forearm split, so
+# both segments stretch evenly (AI source rigs can misplace it; on this model
+# it moves only about 1 cm).
 for s in ('Left', 'Right'):
     a, hnd = J[s + 'Arm']['head'], J[s + 'Hand']['head']
     ma, mf, mh = original[s + 'Arm'].translation, original[s + 'ForeArm'].translation, original[s + 'Hand'].translation
@@ -122,27 +121,6 @@ if not mesh.vertex_groups:
     exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'heat_weights.py')).read(),
                  'heat_weights.py', 'exec'))
 
-# The scholar's gown is part of the same fused mesh as the body. It is found by
-# its colour: near-black wool with almost no saturation (the breeches are a
-# browner dark, the tunic and sleeves red), smoothed over two rings of
-# neighbours so shadows in the folds do not flicker.
-import collections
-_img = bpy.data.images.load(os.path.join(BUILD, 'JuanLatino_BaseColor.png'))
-_W, _H = _img.size; _px = np.array(_img.pixels[:], dtype=np.float32).reshape(_H, _W, 4)
-_uv = mesh.data.uv_layers.active.data; _vuv = {}
-for p in mesh.data.polygons:
-    for li in p.loop_indices: _vuv.setdefault(mesh.data.loops[li].vertex_index, tuple(_uv[li].uv))
-def _is_gown_colour(i):
-    u, v = _vuv.get(i, (0., 0.)); c = _px[min(_H - 1, int(v % 1 * _H)), min(_W - 1, int(u % 1 * _W)), :3]
-    return c.max() - c.min() < .065 and c.mean() < .12
-_g = [1. if _is_gown_colour(i) else 0. for i in range(len(mesh.data.vertices))]
-_nb = collections.defaultdict(list)
-for e in mesh.data.edges:
-    a, b = e.vertices; _nb[a].append(b); _nb[b].append(a)
-for _ in range(2):
-    _g = [(_g[i] + sum(_g[j] for j in _nb[i])) / (1 + len(_nb[i])) for i in range(len(_g))]
-GOWN = {i for i, x in enumerate(_g) if x >= .5 and mesh.data.vertices[i].co.z > .55}
-print('GOWN_VERTICES', len(GOWN), flush=True)
 # Fingers rebuilt from the geometry. The AI source model has five long fingers
 # (plus the thumb) fused together past the knuckles; the extra one, between the
 # middle and ring fingers, was weighted to Middle2 and Ring3 at once, so it would
@@ -211,7 +189,7 @@ LEGS = ('LeftUpLeg', 'RightUpLeg')
 legs_fixed = 0
 for i, v in enumerate(mesh.data.vertices):
     z = v.co.z
-    if z >= hip_z or z < knee_z or i in GOWN: continue
+    if z >= hip_z or z < knee_z: continue
     w = per_vertex[i]
     if sum(x for n, x in w.items() if n in ('Hips', 'Spine', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg')) < .5: continue
     floor = (.4 + .6 * _sm((hip_z - z) / HIP_BLEND)) * _sm((z - knee_z) / KNEE_FADE)
@@ -307,65 +285,6 @@ for side, sg in (('Left', 1), ('Right', -1)):
         per_vertex[i] = w; armpit_fixed += 1
 print('ARMPITS_TO_TORSO', armpit_fixed, flush=True)
 
-# The gown. Its skirt below the hips follows the pelvis and only gently the
-# legs (the open front panels up to 60% at the hem so the thigh carries them,
-# the back panel 30%, with a wide left/right blend so the back panel
-# never splits between the legs). It never follows the arms: the source rig
-# gave the yoke and the side panels arm weight, so a moving arm dragged and
-# tore them. That share goes to the collarbone near the shoulder and to the
-# chest elsewhere, so the gown hangs from the shoulders like real cloth.
-GOWN_LEG_FRONT, GOWN_LEG_BACK, GOWN_CROTCH = .6, .3, .12
-for i in GOWN:
-    v = mesh.data.vertices[i]; w = dict(per_vertex[i])
-    side = 'Left' if v.co.x > 0 else 'Right'; sg = 1 if v.co.x > 0 else -1
-    arm_w = sum(x for n, x in w.items() if n.startswith(('LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand')))
-    if arm_w > 0:
-        w = {n: x for n, x in w.items() if not n.startswith(('LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand'))}
-        near = smooth01((sg * v.co.x - (J[side + 'Arm']['head'].x * sg - .10)) / .08)
-        w[side + 'Shoulder'] = w.get(side + 'Shoulder', 0) + arm_w * near
-        w['Spine1'] = w.get('Spine1', 0) + arm_w * (1 - near)
-    if v.co.z < hip_z:
-        front = smooth01((-v.co.y + .02) / .10)                          # 1 = front panels
-        legs = (GOWN_LEG_BACK + (GOWN_LEG_FRONT - GOWN_LEG_BACK) * front) * smooth01((hip_z - v.co.z) / .25)
-        sl = smooth01((v.co.x + GOWN_CROTCH) / (2 * GOWN_CROTCH))
-        tot = sum(w.values()) or 1.
-        w = {n: x * (1 - legs) / tot for n, x in w.items() if not n.startswith(('LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'))}
-        rest = sum(w.values())
-        if rest <= 1e-6: w = {'Hips': 1 - legs}
-        w['LeftUpLeg'] = legs * sl; w['RightUpLeg'] = legs * (1 - sl)
-    tot = sum(w.values()); per_vertex[i] = {n: x / tot for n, x in w.items() if x / tot > 1e-4}
-print('GOWN_REWEIGHTED', len(GOWN), flush=True)
-
-# Side panels under the armholes. A lowered arm hangs where the gown's side
-# panels are, so the puffed sleeve cut through them. Like real cloth under an
-# armhole, the panels now tuck in between arm and body: they take a share of
-# the arm's turn (up to GOWN_TUCK at the armhole, fading out towards the
-# chest and towards the hem), which moves them inward and up as the arm drops.
-GOWN_TUCK = float(os.environ.get('GOWN_TUCK', '.3'))
-# All cloth of the zone takes part (gown and the tunic under it, not the
-# sleeves), and the share is smoothed over three rings of neighbours, so no
-# edge between gown and tunic folds into spikes.
-_ARMB = ('LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand')
-tuck = [0.] * len(mesh.data.vertices)
-for i, v in enumerate(mesh.data.vertices):
-    sg = 1 if v.co.x > 0 else -1; side = 'Left' if sg > 0 else 'Right'
-    js = J[side + 'Arm']['head']; u = sg * v.co.x
-    if v.co.z > js.z - .02: continue
-    if sum(x for n, x in per_vertex[i].items() if n.startswith(_ARMB)) > .3: continue
-    tuck[i] = GOWN_TUCK * smooth01((u - (sg * js.x - .08)) / .06) * smooth01((v.co.z - (hip_z - .05)) / .25)
-for _ in range(3):
-    tuck = [(tuck[i] + sum(tuck[j] for j in _nb[i])) / (1 + len(_nb[i])) if tuck[i] > 0 or any(tuck[j] > 0 for j in _nb[i]) else 0. for i in range(len(tuck))]
-tucked = 0
-for i, v in enumerate(mesh.data.vertices):
-    k = tuck[i]
-    if k <= 1e-3 or sum(x for n, x in per_vertex[i].items() if n.startswith(_ARMB)) > .3: continue
-    side = 'Left' if v.co.x > 0 else 'Right'
-    w = {n: x * (1 - k) for n, x in per_vertex[i].items()}
-    w[side + 'Arm'] = w.get(side + 'Arm', 0) + k
-    per_vertex[i] = w; tucked += 1
-print('GOWN_TUCKED', tucked, flush=True)
-
-
 # Stiff chest: the tunic above the belt is stiff, so it moves as one piece
 # on the chest (Spine1) and only bends at the belt (a wide band, so the coat
 # folds instead of tearing). Below the armpits the clavicle and upper-arm
@@ -380,7 +299,7 @@ for i, v in enumerate(mesh.data.vertices):
     w = per_vertex[i]
     t = min(1., (co.z - (BELT_Z - BELT_BAND)) / (2 * BELT_BAND))
     # Hips and Spine keep their own proportions; only the share t moves to the chest,
-    # so the weights stay continuous with the coat skirt and hips below the band.
+    # so the weights stay continuous with the tunic skirt and hips below the band.
     lower = w.get('Hips', 0) + w.get('Spine', 0)
     for n in ('Hips', 'Spine'):
         if n in w: w[n] *= (1 - t)

@@ -1,14 +1,13 @@
 # Juan Latino: exclusive custom skin for Marta (Hellish Quart)
 
-A fan-made skin that works only for Marta. It runs on Marta's native 68-joint skeleton (Mafra5/Marfa), with her original moves and rapier. Juan Latino (c. 1518-1596), the Granada humanist and the first Black African to teach at a European university, appears here as a scholar: a long open black gown with a wide yoke, a red tunic with a leather belt and a corded pendant, red sleeves with linen cuffs, full breeches, dark stockings, a red cap with a gold badge and a full beard.
+A fan-made skin that works only for Marta. It runs on Marta's native 68-joint skeleton (Mafra5/Marfa), with her original moves and rapier. Juan Latino (c. 1518-1596), the Granada humanist and the first Black African to teach at a European university, appears here as a scholar: a red tunic with a leather belt and a corded pendant, slit at the back and reaching mid-thigh, red sleeves with linen cuffs, full breeches, dark stockings, a red cap with a gold badge and a full beard.
 
-- **A gown that hangs like cloth.** The gown is part of the same fused mesh as the body, so it is found by its colour (near-black, unsaturated wool). It never follows the arms the way the source rig made it: the yoke and the sides hang from the shoulders and chest, so a moving arm no longer drags or tears them. Under the armholes the side panels tuck in between arm and body as the arm drops, so the puffed sleeves never cut through the gown. Below the hips the open front panels follow the thighs (up to 60%), the back panel only gently (30%) with a wide left/right blend, so it never splits between the legs.
-- **Elbow where it belongs.** The source rig placed the elbow far too close to the shoulder (upper arm 13 cm, forearm 19 cm); it is moved to Marta's own upper-arm/forearm split, so both segments stretch evenly instead of the upper sleeve alone.
-- **Breeches that follow the legs.** Below the hip joint the full breeches follow their own thigh (as on the Catalina de Erauso skin), blending back to the source weights above the knee.
+- **Elbow at Marta's proportions.** The elbow is placed at Marta's own upper-arm/forearm split, so both segments stretch evenly.
+- **Breeches and tunic skirt that follow the legs.** As on the Juan de Pareja skin, below the hip joint each side follows its own thigh, blending back to the source weights above the knee; the tunic is slit at the back, so each half moves with its leg without tearing.
 - **Soft waist, stiff chest.** The chest above the belt moves as one piece (Spine1); the waist blends Hips → Spine → Spine1 as on the Felipe II skin.
 - **Shoulders without gaps.** Everything past the shoulder joint belongs to the arm; the tunic sides under the armpits belong to the torso (as on the Ana María de Soto skin).
-- **Natural neck.** The upper body is aligned at the collarbone roots, so neck, head and collar keep the source proportions. The model is scaled to Marta's shoulder height (x0.963).
-- **Limbs and hips fitted to Marta's skeleton.** The game snaps every skin bone onto Marta's bone, so her joint positions rule. Each collarbone, upper arm and forearm (x1.8), thigh and shin (x1.17) is stretched evenly along its own bone while binding, and the lower trunk is fitted so the hip joint lands on Marta's.
+- **Natural neck.** The upper body is aligned at the collarbone roots, so neck, head and collar keep the source proportions. The model is scaled to Marta's shoulder height (x0.972).
+- **Limbs and hips fitted to Marta's skeleton.** The game snaps every skin bone onto Marta's bone, so her joint positions rule. Each collarbone, upper arm and forearm (x1.45), thigh (x0.97) and shin (x1.14) is stretched evenly along its own bone while binding, and the lower trunk is fitted so the hip joint lands on Marta's.
 - **Rigid head and cap.** Face, beard, hair and cap form one rigid part on the head bone.
 - **No ghost body when hit.** Marta's 17 wound overlay meshes (`DecalBloody`, `DecalSpine1`, ...) are shaped like her own body. The visibility controller keeps them hidden under the skin, together with her stock face.
 - **Sharp textures within the game budget.** The 1M-triangle source is reduced to 80k triangles after welding its UV seams; each part stays under the 65k vertices the game's wound decal builder supports.
@@ -22,11 +21,11 @@ The zip contains only the four bundles (`skin_marta_juanlatino`, `pic_marta_juan
 
 - `model/JuanLatino_Marta.blend`: the fitted result on Marta's skeleton, editable in Blender 5.3.
 - `model/references/`: the four reference views.
-- `model/selector_portrait.png`: the selector picture (the supplied period portrait, cropped to portrait format and upscaled 2x).
-- `model/JuanLatino_source.glb` is not in the repository because of its size (80 MB). Place it there to rebuild from scratch.
+- `model/selector_portrait.png`: the selector picture (the supplied period portrait).
+- `model/JuanLatino_source.glb` is not in the repository because of its size (91 MB). Place it there to rebuild from scratch.
 - `blender_work/`:
   - `step1_prepare.py` welds, decimates and cleans the source, transfers its rig weights and exports the textures;
-  - `step3_rig_marta.py` moves the elbow, fits Marta's limbs and hands, finds the gown by colour, rebuilds the waist, breeches, arm, shoulder, armpit and gown weights, stretches the limb segments and fits the hips while carrying the mesh into Marta's bind pose, and splits off the rigid head, with QA renders;
+  - `step3_rig_marta.py` places the elbow, fits Marta's limbs and hands, rebuilds the waist, breeches, arm, shoulder and armpit weights, stretches the limb segments and fits the hips while carrying the mesh into Marta's bind pose, and splits off the rigid head, with QA renders;
   - `verify_skeleton.py` checks the 68 bones and the weights.
 - `unity_project/`: Unity 2019.4.0f1 project (menu **JuanLatino → Construir mod**).
 - `release/README.txt`: the English text shipped in the zip.
